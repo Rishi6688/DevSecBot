@@ -1,8 +1,10 @@
 
+
 import shutil
 from pathlib import Path
 
 from validator import validate_patched_file
+
 
 def apply_patch(
     original_file: str,
@@ -12,14 +14,15 @@ def apply_patch(
 ):
     source_path = Path(original_file).resolve()
     root_path = Path(project_root).resolve()
+    output_root = root_path / "patched_project"
 
-    if not source_path.exists():
+    if not source_path.is_file():
         return {
             "status": "failed",
             "message": "Original file not found."
         }
 
-    if source_path.suffix != ".py":
+    if source_path.suffix.lower() != ".py":
         return {
             "status": "failed",
             "message": "Only Python files are supported."
@@ -32,18 +35,62 @@ def apply_patch(
         }
 
     try:
-        # Ensure the source file belongs to the project
+        # Ensure the original file belongs to the project
         relative_path = source_path.relative_to(root_path)
 
-        if not source_path.is_file():
-            raise ValueError("Source path is not a file.")
+        if "patched_project" in relative_path.parts:
+            raise ValueError(
+                "Cannot apply a patch to an already patched file."
+            )
 
-        original_content = source_path.read_text(encoding="utf-8")
+        # Create the patched project only once
+        project_created = False
+
+        if not output_root.exists():
+
+            ignored = shutil.ignore_patterns(
+                ".git",
+                ".venv",
+                "venv",
+                "__pycache__",
+                "*.pyc",
+                ".env",
+                "patched_files",
+                "patched_projects",
+                "patched_project"
+            )
+
+            shutil.copytree(
+                root_path,
+                output_root,
+                ignore=ignored
+            )
+
+            project_created = True
+
+        # Locate the corresponding file in patched_project
+        output_path = output_root / relative_path
+
+        if not output_path.is_file():
+            raise FileNotFoundError(
+                f"Patched file not found: {output_path}"
+            )
+
+        # Read the current patched content
+        previous_content = output_path.read_text(
+            encoding="utf-8"
+        )
 
         # Ensure the vulnerable code occurs exactly once
-        occurrences = original_content.count(vulnerable_code)
+        occurrences = previous_content.count(vulnerable_code)
 
         if occurrences != 1:
+            if project_created:
+                shutil.rmtree(
+                    output_root,
+                    ignore_errors=True
+                )
+
             return {
                 "status": "failed",
                 "message": (
@@ -52,41 +99,12 @@ def apply_patch(
                 )
             }
 
-        # Generate patched content
-        patched_content = original_content.replace(
+        # Apply the new fix without removing previous fixes
+        patched_content = previous_content.replace(
             vulnerable_code,
             fixed_code,
             1
         )
-
-        # Create patched project inside the original project
-        output_root = root_path / "patched_project"
-
-        if output_root.exists():
-            shutil.rmtree(output_root)
-
-        # Exclude unnecessary and generated files
-        ignored = shutil.ignore_patterns(
-            ".git",
-            ".venv",
-            "venv",
-            "__pycache__",
-            "*.pyc",
-            ".env",
-            "patched_files",
-            "patched_projects",
-            "patched_project"
-        )
-
-        # Copy the complete project
-        shutil.copytree(
-            root_path,
-            output_root,
-            ignore=ignored
-        )
-
-        # Apply the fix inside the copied project
-        output_path = output_root / relative_path
 
         output_path.write_text(
             patched_content,
@@ -94,15 +112,31 @@ def apply_patch(
         )
 
         # Validate the patched Python file
-        validation = validate_patched_file(str(output_path))
+        validation = validate_patched_file(
+            str(output_path)
+        )
 
         if validation["status"] != "passed":
-            shutil.rmtree(output_root, ignore_errors=True)
+
+            # Restore the previous content
+            output_path.write_text(
+                previous_content,
+                encoding="utf-8"
+            )
+
+            if project_created:
+                shutil.rmtree(
+                    output_root,
+                    ignore_errors=True
+                )
 
             return {
                 "status": "failed",
                 "validation": validation,
-                "message": "Patched file failed local validation."
+                "message": (
+                    "Patched file failed local validation. "
+                    "Previous content has been restored."
+                )
             }
 
         return {
@@ -112,8 +146,8 @@ def apply_patch(
             "patched_project": str(output_root),
             "validation": validation,
             "message": (
-                "Full project copy created inside the repository. "
-                "Patch applied and local validation passed. "
+                "Patch applied successfully. "
+                "Existing fixes were preserved. "
                 "Full-project Semgrep verification is still required."
             )
         }
