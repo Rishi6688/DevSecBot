@@ -65,8 +65,8 @@ jobs:
         id: check
         shell: bash
         run: |
-          if [ -d "patched_project/Backend" ] && \
-             find patched_project/Backend -name "*.py" -print -quit | grep -q .; then
+          if [ -d "patched_project" ] && \
+             find patched_project -name "*.py" -print -quit | grep -q .; then
             echo "exists=true" >> "$GITHUB_OUTPUT"
           else
             echo "exists=false" >> "$GITHUB_OUTPUT"
@@ -83,8 +83,7 @@ jobs:
             --config command-injection.yml \
             --json \
             --output patched-findings.json \
-            patched_project/Backend/
-
+            patched_project/
       - name: Upload Patched Scan Findings
         if: always() && steps.check.outputs.exists == 'true'
         uses: actions/upload-artifact@v4
