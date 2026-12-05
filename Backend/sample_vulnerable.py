@@ -2,5 +2,5 @@ import subprocess
 
 def check_host(host):
     print("Checking host...")
-    subprocess.run(f"ping {host}", shell=True)
+    subprocess.run(['ping', host], shell=False)
     print("Check completed.")
