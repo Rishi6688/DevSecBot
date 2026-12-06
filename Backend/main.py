@@ -771,7 +771,7 @@ def apply_generated_fix(request: ApplyFixRequest):
             "patch_status": result["status"],
             "original_file": result["original_file"],
             "patched_file": result["patched_file"],
-            "validation": result["validation"],
+            "validation": result.get("validation"),
             "message": result["message"],
             "github_upload": github_upload
         }
