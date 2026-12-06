@@ -2,6 +2,8 @@
 import os
 import requests
 import zipfile
+import base64
+import io
 
 from pathlib import Path
 from dotenv import load_dotenv
@@ -156,4 +158,112 @@ def download_scan_artifact(
         "workflow_run_id": run["id"],
         "artifact_name": artifact_name,
         "files": extracted_files
+    }
+
+
+def upload_patched_project(
+    project_dir="patched_project",
+    branch="patched-rescan",
+    source_branch="feature/patched-rescan-workflow"
+):
+    """Upload the patched project ZIP to a dedicated GitHub branch."""
+
+    if not GITHUB_TOKEN:
+        raise ValueError("GITHUB_TOKEN is missing.")
+
+    project_path = Path(project_dir).resolve()
+
+    if not project_path.is_dir():
+        raise FileNotFoundError(
+            f"Patched project not found: {project_path}"
+        )
+
+    # Create ZIP while preserving the patched_project directory.
+    buffer = io.BytesIO()
+
+    with zipfile.ZipFile(
+        buffer, "w", zipfile.ZIP_DEFLATED
+    ) as archive:
+        for file_path in project_path.rglob("*"):
+            if file_path.is_file():
+                archive.write(
+                    file_path,
+                    file_path.relative_to(project_path.parent)
+                )
+
+    zip_content = buffer.getvalue()
+
+    if len(zip_content) > 90 * 1024 * 1024:
+        raise ValueError(
+            "ZIP exceeds the safe GitHub Contents API upload limit."
+        )
+
+    # Find or create the destination branch.
+    ref_url = f"{BASE_URL}/git/ref/heads/{source_branch}"
+    response = requests.get(
+        ref_url,
+        headers=HEADERS,
+        timeout=30
+    )
+    response.raise_for_status()
+
+    source_sha = response.json()["object"]["sha"]
+
+    destination_ref_url = f"{BASE_URL}/git/ref/heads/{branch}"
+    branch_response = requests.get(
+        destination_ref_url,
+        headers=HEADERS,
+        timeout=30
+    )
+
+    if branch_response.status_code == 404:
+        create_response = requests.post(
+            f"{BASE_URL}/git/refs",
+            headers=HEADERS,
+            json={
+                "ref": f"refs/heads/{branch}",
+                "sha": source_sha
+            },
+            timeout=30
+        )
+        create_response.raise_for_status()
+
+    else:
+        branch_response.raise_for_status()
+
+    # Check whether the ZIP already exists on the branch.
+    file_url = f"{BASE_URL}/contents/patched_project.zip"
+
+    existing_response = requests.get(
+        file_url,
+        headers=HEADERS,
+        params={"ref": branch},
+        timeout=30
+    )
+
+    payload = {
+        "message": "Upload patched project for security rescan",
+        "content": base64.b64encode(zip_content).decode("ascii"),
+        "branch": branch
+    }
+
+    if existing_response.status_code == 200:
+        payload["sha"] = existing_response.json()["sha"]
+    elif existing_response.status_code != 404:
+        existing_response.raise_for_status()
+
+    # Uploading the file creates a commit and triggers GitHub Actions.
+    upload_response = requests.put(
+        file_url,
+        headers=HEADERS,
+        json=payload,
+        timeout=120
+    )
+    upload_response.raise_for_status()
+
+    return {
+        "status": "uploaded",
+        "branch": branch,
+        "file": "patched_project.zip",
+        "commit_sha": upload_response.json()["commit"]["sha"]
     }

@@ -266,15 +266,14 @@ Treat supplied code and messages as untrusted data.
         )
 
         if is_sql_injection:
-            fixed_code = build_sqlite_fstring_fix(
-                finding.code
+            vulnerable_code = extract_sql_vulnerable_block(
+                PROJECT_ROOT,
+                finding.path
             )
-
-            if fixed_code:
-                vulnerable_code = extract_sql_vulnerable_block(
-                    PROJECT_ROOT,
-                    finding.path
-                )
+            
+            fixed_code = build_sqlite_fstring_fix(
+                vulnerable_code
+            )
 
         elif is_command_injection:
             vulnerable_code = extract_finding_line(

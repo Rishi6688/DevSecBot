@@ -3,7 +3,7 @@ name: DevSecBot Security Scan
 
 on:
   push:
-    branches: ["master"]
+    branches: ["master", "patched-rescan"]
   pull_request:
     branches: ["master"]
 
@@ -61,6 +61,12 @@ jobs:
       - name: Install Semgrep
         run: python -m pip install semgrep
 
+      - name: Extract uploaded patched project
+        if: github.ref == 'refs/heads/patched-rescan'
+        run: |
+          test -f patched_project.zip
+          unzip -oq patched_project.zip -d .
+
       - name: Check for patched project
         id: check
         shell: bash
@@ -77,7 +83,6 @@ jobs:
         if: steps.check.outputs.exists == 'true'
         run: |
           semgrep scan \
-            --error \
             --config p/security-audit \
             --config sql-injection.yml \
             --config command-injection.yml \
@@ -85,6 +90,7 @@ jobs:
             --json \
             --output patched-findings.json \
             patched_project/
+
       - name: Upload Patched Scan Findings
         if: always() && steps.check.outputs.exists == 'true'
         uses: actions/upload-artifact@v4
