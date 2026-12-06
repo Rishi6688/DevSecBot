@@ -29,6 +29,8 @@ jobs:
           semgrep scan \
             --config p/security-audit \
             --config sql-injection.yml \
+            --config command-injection.yml \
+            --config path-traversal.yml \
             --json \
             --output semgrep-findings.json \
             --exclude=patched_project/** \
@@ -82,6 +84,8 @@ jobs:
             --error \
             --config p/security-audit \
             --config sql-injection.yml \
+            --config command-injection.yml \
+            --config path-traversal.yml \
             --json \
             --output patched-findings.json \
             patched_project/

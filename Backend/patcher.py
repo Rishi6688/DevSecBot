@@ -34,7 +34,6 @@ def apply_patch(
         }
 
     try:
-        # Ensure the original file belongs to the project
         relative_path = source_path.relative_to(root_path)
 
         if "patched_project" in relative_path.parts:
@@ -42,11 +41,9 @@ def apply_patch(
                 "Cannot apply a patch to an already patched file."
             )
 
-        # Create the patched project only once
         project_created = False
 
         if not output_root.exists():
-
             ignored = shutil.ignore_patterns(
                 ".git",
                 ".venv",
@@ -67,7 +64,6 @@ def apply_patch(
 
             project_created = True
 
-        # Locate the corresponding file in patched_project
         output_path = output_root / relative_path
 
         if not output_path.is_file():
@@ -75,13 +71,39 @@ def apply_patch(
                 f"Patched file not found: {output_path}"
             )
 
-        # Read the current patched content
         previous_content = output_path.read_text(
             encoding="utf-8"
         )
 
-        # Ensure the vulnerable code occurs exactly once
         occurrences = previous_content.count(vulnerable_code)
+
+        # Detect an already-applied fix
+        if occurrences == 0:
+            if fixed_code in previous_content:
+                return {
+                    "status": "already_patched",
+                    "original_file": str(source_path),
+                    "patched_file": str(output_path),
+                    "patched_project": str(output_root),
+                    "message": (
+                        "The requested fix is already present "
+                        "in the patched project."
+                    )
+                }
+
+            if project_created:
+                shutil.rmtree(
+                    output_root,
+                    ignore_errors=True
+                )
+
+            return {
+                "status": "failed",
+                "message": (
+                    "The vulnerable code was not found, "
+                    "and the requested fixed code is not present."
+                )
+            }
 
         if occurrences != 1:
             if project_created:
@@ -98,7 +120,7 @@ def apply_patch(
                 )
             }
 
-        # Apply the new fix without removing previous fixes
+        # Apply the fix while preserving other existing changes
         patched_content = previous_content.replace(
             vulnerable_code,
             fixed_code,
@@ -110,14 +132,11 @@ def apply_patch(
             encoding="utf-8"
         )
 
-        # Validate the patched Python file
         validation = validate_patched_file(
             str(output_path)
         )
 
         if validation["status"] != "passed":
-
-            # Restore the previous content
             output_path.write_text(
                 previous_content,
                 encoding="utf-8"
