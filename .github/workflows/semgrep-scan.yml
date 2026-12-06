@@ -30,6 +30,7 @@ jobs:
             --config p/security-audit \
             --config sql-injection.yml \
             --config command-injection.yml \
+            --config path-traversal.yml \
             --exclude "Backend/patched_files/**" \
             --json \
             --output semgrep-findings.json \
@@ -80,6 +81,7 @@ jobs:
             --config p/security-audit \
             --config sql-injection.yml \
             --config command-injection.yml \
+            --config path-traversal.yml \
             --json \
             --output patched-findings.json \
             patched_project/
