@@ -47,14 +47,14 @@ def check_github_connection():
         )
     }
 
-def get_latest_successful_run():
-    """Retrieve the latest successful workflow run."""
+def get_latest_successful_run(branch="master"):
+    """Retrieve the latest successful workflow run for a branch."""
 
     response = requests.get(
         f"{BASE_URL}/actions/runs",
         headers=HEADERS,
         params={
-            "branch": "master",
+            "branch": branch,
             "status": "success",
             "per_page": 10
         },
@@ -66,7 +66,9 @@ def get_latest_successful_run():
     runs = response.json().get("workflow_runs", [])
 
     if not runs:
-        raise ValueError("No successful workflow runs found.")
+        raise ValueError(
+            f"No successful workflow runs found on branch '{branch}'."
+        )
 
     return runs[0]
 
@@ -85,11 +87,12 @@ def get_run_artifacts(run_id):
 
 def download_scan_artifact(
     artifact_name,
-    destination_dir="github_artifacts"
+    destination_dir="github_artifacts",
+    branch="master"
 ):
     """Download and extract a JSON scan artifact."""
 
-    run = get_latest_successful_run()
+    run = get_latest_successful_run(branch=branch)
 
     artifacts = get_run_artifacts(run["id"])
 
