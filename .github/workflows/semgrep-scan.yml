@@ -36,6 +36,9 @@ jobs:
             --output semgrep-findings.json \
             Backend/ security-tests/
 
+      - name: Validate custom vulnerability rules
+        run: python security-tests/validate_semgrep_findings.py
+
       - name: Upload Original Scan Findings
         if: always()
         uses: actions/upload-artifact@v4
