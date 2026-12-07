@@ -3,6 +3,9 @@ rules:
     languages:
       - python
     severity: ERROR
-    message: Potential path traversal using an unvalidated filename.
-    pattern: |
-      $PATH = os.path.join("uploads", $FILENAME)
+    message: "Potential path traversal: a user-controlled filename is joined to a directory and used to access a file. Validate and constrain the resolved path."
+    patterns:
+      - pattern: |
+          $PATH = os.path.join($BASE, $FILENAME)
+          ...
+          open($PATH, ...)
