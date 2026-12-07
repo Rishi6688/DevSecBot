@@ -1,5 +1,3 @@
-
-
 rules:
   - id: test-sql-injection-fstring
     languages:
