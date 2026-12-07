@@ -568,6 +568,108 @@ def analyze_latest_github_report():
         ) from exc
 
 
+# -----------------------------
+# Frontend vulnerabilities API
+# -----------------------------
+@app.get("/api/findings")
+def get_findings():
+    """Return the latest original Semgrep findings in the frontend's format."""
+
+    try:
+        download_result = download_scan_artifact(
+            "semgrep-findings",
+            destination_dir=Path(__file__).resolve().parent / "github_artifacts"
+        )
+
+        files = download_result.get("files", [])
+        if not files:
+            raise HTTPException(
+                status_code=404,
+                detail="The latest Semgrep artifact contains no downloadable report."
+            )
+
+        report_path = Path(files[0])
+
+        with open(report_path, "r", encoding="utf-8") as file:
+            report = json.load(file)
+
+        results = report.get("results", [])
+        if not isinstance(results, list):
+            raise HTTPException(
+                status_code=500,
+                detail="Semgrep report does not contain a valid results array."
+            )
+
+        severity_map = {
+            "ERROR": "High",
+            "WARNING": "Medium",
+            "INFO": "Low"
+        }
+
+        findings = []
+
+        for index, item in enumerate(results):
+            if not isinstance(item, dict):
+                continue
+
+            check_id = str(item.get("check_id") or "unknown")
+            file_path = str(item.get("path") or "Unknown")
+            start = item.get("start") or {}
+            extra = item.get("extra") or {}
+
+            if not isinstance(start, dict) or not isinstance(extra, dict):
+                continue
+
+            line = start.get("line", 1)
+            if not isinstance(line, int) or isinstance(line, bool) or line < 1:
+                line = 1
+
+            rule_id = check_id.lower()
+
+            if "sql" in rule_id:
+                name = "SQL Injection"
+            elif "command" in rule_id:
+                name = "Command Injection"
+            elif "path" in rule_id or "traversal" in rule_id:
+                name = "Path Traversal"
+            else:
+                name = check_id.rsplit(".", 1)[-1].replace("-", " ").replace("_", " ").title()
+
+            raw_severity = str(extra.get("severity") or "WARNING").upper()
+            severity = severity_map.get(raw_severity, "Medium")
+
+            findings.append({
+                "id": f"{check_id}:{file_path}:{line}:{index}",
+                "name": name,
+                "file": file_path,
+                "line": line,
+                "severity": severity,
+                "status": "Open",
+                "message": str(extra.get("message") or "Security vulnerability detected."),
+                "check_id": check_id
+            })
+
+        return {
+            "findings": findings,
+            "total": len(findings),
+            "source": "github_actions",
+            "workflow_run_id": download_result.get("workflow_run_id")
+        }
+
+    except HTTPException:
+        raise
+    except requests.RequestException as exc:
+        raise HTTPException(
+            status_code=502,
+            detail=f"GitHub API request failed: {str(exc)}"
+        ) from exc
+    except (ValueError, OSError, KeyError, IndexError, TypeError) as exc:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Could not retrieve Semgrep findings: {str(exc)}"
+        ) from exc
+
+
 @app.post("/apply-latest-fixes")
 def apply_latest_github_fixes():
 
