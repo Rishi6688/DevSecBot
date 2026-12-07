@@ -5,7 +5,9 @@ rules:
     message: "Potential SQL injection: dynamically constructed SQL is passed to execute(). Use parameterized queries."
     severity: ERROR
     patterns:
-      - pattern: |
-          $QUERY = f"..."
-          ...
-          $CURSOR.execute($QUERY)
+      - pattern-either:
+          - pattern: |
+              $QUERY = f"..."
+              ...
+              $CURSOR.execute($QUERY)
+          - pattern: $CURSOR.execute(f"...")
