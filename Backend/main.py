@@ -582,7 +582,9 @@ def _map_semgrep_findings(report):
         "WARNING": "Medium",
         "INFO": "Low"
     }
+
     findings = []
+    seen_findings = set()
 
     for item in report["results"]:
         if not isinstance(item, dict):
@@ -601,7 +603,8 @@ def _map_semgrep_findings(report):
             continue
 
         rule_text = f"{check_id} {extra.get('message', '')}".lower()
-        if "sql" in rule_text or "sql injection" in rule_text:
+
+        if "sql" in rule_text:
             name = "SQL Injection"
         elif "command" in rule_text or "shell=true" in rule_text:
             name = "Command Injection"
@@ -610,12 +613,20 @@ def _map_semgrep_findings(report):
         else:
             name = check_id.rsplit(".", 1)[-1].replace("-", " ").replace("_", " ").title()
 
+        duplicate_key = (name, file_path, line)
+
+        if duplicate_key in seen_findings:
+            continue
+
+        seen_findings.add(duplicate_key)
+
         raw_severity = str(extra.get("severity") or "WARNING").upper()
         severity = severity_map.get(raw_severity, "Medium")
-        fingerprint = extra.get("fingerprint") or f"{check_id}:{file_path}:{line}"
+
+        finding_id = f"{check_id}:{file_path}:{line}"
 
         findings.append({
-            "id": str(fingerprint),
+            "id": finding_id,
             "name": name,
             "file": file_path,
             "line": line,
@@ -626,7 +637,6 @@ def _map_semgrep_findings(report):
         })
 
     return findings
-
 
 @app.get("/api/findings")
 def get_findings():
