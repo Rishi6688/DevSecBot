@@ -2,7 +2,12 @@ rules:
   - id: python-command-injection-shell-true
     languages:
       - python
-    message: "Potential command injection: subprocess.run() uses shell=True. Use an argument list with shell=False."
+    message: "Potential command injection: subprocess executes a command through a shell. Use an argument list with shell=False."
     severity: ERROR
-    mode: search
-    pattern: subprocess.run(..., shell=True)
+    patterns:
+      - pattern-either:
+          - pattern: subprocess.run(..., shell=True, ...)
+          - pattern: subprocess.Popen(..., shell=True, ...)
+          - pattern: subprocess.call(..., shell=True, ...)
+          - pattern: subprocess.check_call(..., shell=True, ...)
+          - pattern: subprocess.check_output(..., shell=True, ...)

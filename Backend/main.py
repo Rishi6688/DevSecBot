@@ -568,6 +568,126 @@ def analyze_latest_github_report():
         ) from exc
 
 
+# -----------------------------
+# Frontend vulnerabilities API
+# -----------------------------
+def _map_semgrep_findings(report):
+    """Convert raw Semgrep JSON results into the frontend finding schema."""
+
+    if not isinstance(report, dict) or not isinstance(report.get("results"), list):
+        raise ValueError("Semgrep report must contain a results array.")
+
+    severity_map = {
+        "ERROR": "High",
+        "WARNING": "Medium",
+        "INFO": "Low"
+    }
+
+    findings = []
+    seen_findings = set()
+
+    for item in report["results"]:
+        if not isinstance(item, dict):
+            continue
+
+        check_id = str(item.get("check_id") or "unknown")
+        file_path = str(item.get("path") or "Unknown")
+        start = item.get("start") or {}
+        extra = item.get("extra") or {}
+
+        if not isinstance(start, dict) or not isinstance(extra, dict):
+            continue
+
+        line = start.get("line")
+        if not isinstance(line, int) or isinstance(line, bool) or line < 1:
+            continue
+
+        rule_text = f"{check_id} {extra.get('message', '')}".lower()
+
+        if "sql" in rule_text:
+            name = "SQL Injection"
+        elif "command" in rule_text or "shell=true" in rule_text:
+            name = "Command Injection"
+        elif "path" in rule_text or "traversal" in rule_text:
+            name = "Path Traversal"
+        else:
+            name = check_id.rsplit(".", 1)[-1].replace("-", " ").replace("_", " ").title()
+
+        duplicate_key = (name, file_path, line)
+
+        if duplicate_key in seen_findings:
+            continue
+
+        seen_findings.add(duplicate_key)
+
+        raw_severity = str(extra.get("severity") or "WARNING").upper()
+        severity = severity_map.get(raw_severity, "Medium")
+
+        finding_id = f"{check_id}:{file_path}:{line}"
+
+        findings.append({
+            "id": finding_id,
+            "name": name,
+            "file": file_path,
+            "line": line,
+            "severity": severity,
+            "status": "Open",
+            "message": str(extra.get("message") or "Security vulnerability detected."),
+            "check_id": check_id
+        })
+
+    return findings
+
+@app.get("/api/findings")
+def get_findings():
+    """Return original Semgrep findings in the format consumed by the UI."""
+
+    try:
+        download_result = download_scan_artifact(
+            "semgrep-findings",
+            destination_dir=Path(__file__).resolve().parent / "github_artifacts"
+        )
+
+        files = download_result.get("files") or []
+        if not files:
+            raise HTTPException(
+                status_code=404,
+                detail="The latest Semgrep artifact has no downloadable JSON report."
+            )
+
+        report_path = Path(files[0])
+        with report_path.open("r", encoding="utf-8") as report_file:
+            report = json.load(report_file)
+
+        findings = _map_semgrep_findings(report)
+
+        return {
+            "findings": findings,
+            "total": len(findings),
+            "source": "github_actions",
+            "workflow_run_id": download_result.get("workflow_run_id"),
+            "artifact_name": download_result.get("artifact_name")
+        }
+
+    except HTTPException:
+        raise
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Could not retrieve a usable Semgrep report: {exc}"
+        ) from exc
+    except requests.RequestException as exc:
+        raise HTTPException(
+            status_code=502,
+            detail=f"GitHub API request failed: {exc}"
+        ) from exc
+    except (OSError, KeyError, IndexError, TypeError, json.JSONDecodeError) as exc:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Could not process Semgrep findings: {exc}"
+        ) from exc
+
+
 @app.post("/apply-latest-fixes")
 def apply_latest_github_fixes():
 
