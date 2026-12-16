@@ -1,6 +1,4 @@
 
-
-
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import RoleAvatar, { avatarOptions } from "./RoleAvatars";
@@ -15,7 +13,6 @@ import {
 } from "./api";
 
 import "./App.css";
-
 
 
 
@@ -281,7 +278,10 @@ return (
               <RoleAvatar role={profileAvatar} size={40} />
             </button>
             {profileOpen && createPortal(
-              <div className="devsecbot-profile-overlay" onClick={() => setProfileOpen(false)}>
+              <div
+                className="devsecbot-profile-overlay"
+                onClick={() => setProfileOpen(false)}
+              >
                 <section
                   className="devsecbot-profile-dialog"
                   role="dialog"
@@ -294,6 +294,7 @@ return (
                       <strong>Edit Profile</strong>
                       <span>Make this workspace yours</span>
                     </div>
+
                     <button
                       type="button"
                       className="profile-close-button"
@@ -307,6 +308,7 @@ return (
                   <label className="profile-name-label" htmlFor="profile-name">
                     Display name
                   </label>
+
                   <input
                     id="profile-name"
                     className="profile-name-input"
@@ -316,23 +318,32 @@ return (
                     maxLength={30}
                   />
 
-                  <p className="profile-avatar-heading">Choose your character</p>
+                  <p className="profile-avatar-heading">
+                    Choose your character
+                  </p>
+
                   <div className="role-avatar-grid">
                     {avatarOptions.map((avatar) => (
                       <button
                         key={avatar.id}
                         type="button"
                         onClick={() => setDraftProfileAvatar(avatar.id)}
-                        className={`role-avatar-choice ${draftProfileAvatar === avatar.id ? "selected" : ""}`}
+                        className={`role-avatar-choice ${
+                          draftProfileAvatar === avatar.id ? "selected" : ""
+                        }`}
                         aria-pressed={draftProfileAvatar === avatar.id}
                       >
                         <span className="role-avatar-image">
                           <RoleAvatar role={avatar.id} size={64} />
+
                           {draftProfileAvatar === avatar.id && (
                             <span className="avatar-selected-check">✓</span>
                           )}
                         </span>
-                        <span className="role-avatar-name">{avatar.name}</span>
+
+                        <span className="role-avatar-name">
+                          {avatar.name}
+                        </span>
                       </button>
                     ))}
                   </div>
@@ -345,6 +356,7 @@ return (
                     >
                       Cancel
                     </button>
+
                     <button
                       type="button"
                       className="profile-save-button"
@@ -654,10 +666,14 @@ function Remediation({ selected }) {
       const result = await analyzeFinding(selected);
       setAnalysis({
   ...(result.analysis || {}),
-  original_code: result.original_code ?? result.analysis?.original_code,
-  fixed_code: result.fixed_code ?? result.analysis?.fixed_code,
-  patch_status: result.patch_status ?? result.analysis?.patch_status
+  original_code:
+    result.analysis?.vulnerable_code ??
+    result.analysis?.original_code ??
+    result.original_code,
+  fixed_code: result.analysis?.fixed_code ?? result.fixed_code,
+  patch_status: result.analysis?.patch_status ?? result.patch_status
 });
+
     } catch (error) {
       setAnalysisError(error.message);
     } finally {
@@ -1058,11 +1074,3 @@ function History({ scanHistory = [] }) {
   );
 }
 export default App;
-
-
-
-
-
-
-
-

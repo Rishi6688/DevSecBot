@@ -1,30 +1,32 @@
 ﻿import json
 import re
 import requests
+import os
 
 from pathlib import Path
-
 from dotenv import load_dotenv
-import os
 
 load_dotenv()
 
 from fastapi import FastAPI, HTTPException, Body
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field
+
 from .semgrep_integration import (
     extract_vulnerable_code,
     extract_sql_vulnerable_block,
     extract_finding_line
 )
-from pydantic import BaseModel, Field
-from fastapi.middleware.cors import CORSMiddleware
-
-
 
 from .fixers.command_injection import build_command_injection_fix
+from .fixers.path_traversal import build_path_traversal_fix
 from .patcher import apply_patch
-from .github_integration import download_scan_artifact
 
+from .github_integration import (
+    download_scan_artifact,
+    upload_patched_project,
+    create_github_remediation
+)
 
 app = FastAPI(
     title="DevSecBot AI Backend",
@@ -44,7 +46,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
 
 OLLAMA_URL = "http://localhost:11434/api/chat"
 MODEL = "qwen2.5-coder:3b"
@@ -71,7 +72,7 @@ class Finding(BaseModel):
     path: str
     start_line: int = Field(ge=1)
     message: str
-    code: str = Field(min_length=1)
+    code: str = ""
 
 
 # -----------------------------
@@ -82,6 +83,15 @@ class ApplyFixRequest(BaseModel):
     vulnerable_code: str = Field(min_length=1)
     fixed_code: str = Field(min_length=1)
 
+class GitHubRemediationRequest(BaseModel):
+    file_path: str = Field(min_length=1)
+    vulnerable_code: str = Field(min_length=1)
+    fixed_code: str = Field(min_length=1)
+    branch_name: str = Field(min_length=1)
+    pr_title: str = Field(min_length=1)
+    pr_description: str = ""
+    commit_message: str = Field(min_length=1)
+    confirm_live: bool = False
 
 # -----------------------------
 # Health check
@@ -203,6 +213,18 @@ def build_sqlite_fstring_fix(code: str):
 
 @app.post("/analyze")
 def analyze_finding(finding: Finding):
+    if not finding.code:
+        finding.code = extract_finding_line(
+            PROJECT_ROOT,
+            finding.path,
+            finding.start_line
+        )
+
+    if not finding.code:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Could not retrieve source code from {finding.path}"
+        )
 
     prompt = f"""
 You are DevSecBot, a defensive application security assistant.
@@ -814,78 +836,105 @@ def apply_generated_fix(request: ApplyFixRequest):
             detail=f"File operation failed: {exc}"
         ) from exc
 
+
 # ============================================================
-# DEVCSECBOT FRONTEND DASHBOARD API
+# DEVSECBOT FRONTEND DASHBOARD API
 # ============================================================
 
 def _dashboard_github_headers():
     if not GITHUB_TOKEN:
-        raise HTTPException(status_code=500, detail="GITHUB_TOKEN is not configured.")
+        raise HTTPException(
+            status_code=500,
+            detail="GITHUB_TOKEN is not configured."
+        )
+
     return {
         "Authorization": f"Bearer {GITHUB_TOKEN}",
         "Accept": "application/vnd.github+json",
         "X-GitHub-Api-Version": "2022-11-28"
     }
 
-
 @app.get("/api/findings")
 def dashboard_findings():
     try:
         result = download_scan_artifact(
             "semgrep-findings",
-            destination_dir=Path(__file__).resolve().parent / "github_artifacts"
+            destination_dir=(
+                Path(__file__).resolve().parent / "github_artifacts"
+            )
         )
+
         files = result.get("files", [])
+
         if not files:
-            raise HTTPException(status_code=404, detail="No Semgrep report found in the latest scan.")
+            raise HTTPException(
+                status_code=404,
+                detail="No Semgrep report found in the latest scan."
+            )
 
         report_path = Path(files[0])
+
         with report_path.open("r", encoding="utf-8") as file:
             report = json.load(file)
 
         findings = []
+
         for item in report.get("results", []):
             if not isinstance(item, dict):
                 continue
+
             extra = item.get("extra") or {}
             start = item.get("start") or {}
+
             check_id = item.get("check_id", "unknown")
             file_path = item.get("path", "unknown")
             line = start.get("line", 1)
-            severity = str(extra.get("severity", "Unknown")).title()
-            name = check_id.split(".")[-1].replace("-", " ").replace("_", " ").title()
 
-            findings.append({
+            severity = str(
+                extra.get("severity", "Unknown")
+            ).title()
+
+            name = (
+                check_id.split(".")[-1]
+                .replace("-", " ")
+                .replace("_", " ")
+                .title()
+            )
+
+            # Add finding details
+            finding = {
                 "id": f"{check_id}:{file_path}:{line}",
                 "name": name,
                 "file": file_path,
                 "line": line,
                 "severity": severity,
                 "status": "Open",
-                "message": extra.get("message", "No description available."),
+                "message": extra.get(
+                    "message",
+                    "No description available."
+                ),
                 "check_id": check_id
-            })
+            }
 
-        
-            # DEVSECBOT_SOURCE_CODE_ENRICHMENT
-            # Add vulnerable source code to dashboard findings.
-            for finding in findings:
-                try:
-                    source_file = finding.get("file") or finding.get("path")
-                    source_line = finding.get("line") or finding.get("start_line") or 1
+            # Extract vulnerable source code
+            try:
+                finding["code"] = extract_vulnerable_code(
+                    PROJECT_ROOT,
+                    file_path,
+                    int(line)
+                )
 
-                    if source_file:
-                        finding["code"] = extract_vulnerable_code(
-                            PROJECT_ROOT,
-                            source_file,
-                            int(source_line)
-                        )
-                    else:
-                        finding["code"] = ""
+            except (
+                FileNotFoundError,
+                ValueError,
+                OSError,
+                TypeError
+            ) as error:
+                finding["code"] = ""
+                print(f"Source extraction failed: {error}")
 
-                except (FileNotFoundError, ValueError, OSError, TypeError) as error:
-                    finding["code"] = ""
-                    print(f"Source extraction failed: {error}")
+            findings.append(finding)
+
         return {
             "findings": findings,
             "total": len(findings),
@@ -893,19 +942,39 @@ def dashboard_findings():
             "workflow_run_id": result.get("workflow_run_id"),
             "artifact_name": result.get("artifact_name")
         }
+
     except HTTPException:
         raise
-    except (requests.RequestException, ValueError, OSError, KeyError, TypeError) as exc:
-        raise HTTPException(status_code=502, detail=f"Could not load findings: {exc}") from exc
 
+    except (
+        requests.RequestException,
+        ValueError,
+        OSError,
+        KeyError,
+        TypeError
+    ) as exc:
+        raise HTTPException(
+            status_code=502,
+            detail=f"Could not load findings: {exc}"
+        ) from exc
 
 @app.get("/api/repository")
 def dashboard_repository():
-    url = f"{GITHUB_API_URL}/repos/{GITHUB_OWNER}/{GITHUB_REPO}"
+    url = (
+        f"{GITHUB_API_URL}/repos/"
+        f"{GITHUB_OWNER}/{GITHUB_REPO}"
+    )
+
     try:
-        response = requests.get(url, headers=_dashboard_github_headers(), timeout=20)
+        response = requests.get(
+            url,
+            headers=_dashboard_github_headers(),
+            timeout=20
+        )
+
         response.raise_for_status()
         repo = response.json()
+
         return {
             "name": repo.get("name"),
             "full_name": repo.get("full_name"),
@@ -916,22 +985,34 @@ def dashboard_repository():
             "stargazers_count": repo.get("stargazers_count"),
             "open_issues_count": repo.get("open_issues_count")
         }
-    except requests.RequestException as exc:
-        raise HTTPException(status_code=502, detail=f"GitHub repository request failed: {exc}") from exc
 
+    except requests.RequestException as exc:
+        raise HTTPException(
+            status_code=502,
+            detail=f"GitHub repository request failed: {exc}"
+        ) from exc
 
 @app.get("/api/pull-requests")
 def dashboard_pull_requests():
-    url = f"{GITHUB_API_URL}/repos/{GITHUB_OWNER}/{GITHUB_REPO}/pulls"
+    url = (
+        f"{GITHUB_API_URL}/repos/"
+        f"{GITHUB_OWNER}/{GITHUB_REPO}/pulls"
+    )
+
     try:
         response = requests.get(
             url,
             headers=_dashboard_github_headers(),
-            params={"state": "all", "per_page": 30},
+            params={
+                "state": "all",
+                "per_page": 30
+            },
             timeout=20
         )
+
         response.raise_for_status()
         pulls = response.json()
+
         return {
             "pull_requests": [
                 {
@@ -948,13 +1029,20 @@ def dashboard_pull_requests():
             ],
             "total": len(pulls)
         }
-    except requests.RequestException as exc:
-        raise HTTPException(status_code=502, detail=f"GitHub pull request request failed: {exc}") from exc
 
+    except requests.RequestException as exc:
+        raise HTTPException(
+            status_code=502,
+            detail=f"GitHub pull request request failed: {exc}"
+        ) from exc
 
 @app.get("/api/scan-history")
 def dashboard_scan_history():
-    url = f"{GITHUB_API_URL}/repos/{GITHUB_OWNER}/{GITHUB_REPO}/actions/runs"
+    url = (
+        f"{GITHUB_API_URL}/repos/"
+        f"{GITHUB_OWNER}/{GITHUB_REPO}/actions/runs"
+    )
+
     try:
         response = requests.get(
             url,
@@ -962,8 +1050,10 @@ def dashboard_scan_history():
             params={"per_page": 20},
             timeout=20
         )
+
         response.raise_for_status()
         runs = response.json().get("workflow_runs", [])
+
         return {
             "runs": [
                 {
@@ -979,89 +1069,48 @@ def dashboard_scan_history():
             ],
             "total": len(runs)
         }
-    except requests.RequestException as exc:
-        raise HTTPException(status_code=502, detail=f"GitHub Actions request failed: {exc}") from exc
 
+    except requests.RequestException as exc:
+        raise HTTPException(
+            status_code=502,
+            detail=f"GitHub Actions request failed: {exc}"
+        ) from exc
+
+# ============================================================
+# GitHub Live Remediation API
+# ============================================================
 
 @app.post("/api/github/remediate")
-def dashboard_github_remediate(payload: dict = Body(default={})):
-    try:
-        # Reuse the existing AI analysis and local patching workflow.
-        fix_result = apply_latest_github_fixes()
+def github_remediate(request: GitHubRemediationRequest):
 
-        patched = [
-            item for item in fix_result.get("results", [])
-            if item.get("status") in ("success", "applied", "already_applied")
-        ]
-        if not patched:
-            return {
-                "status": "no_fixes_applied",
-                "message": "No validated fixes were available to upload.",
-                "fix_result": fix_result
-            }
-
-        # Upload the patched project to a dedicated GitHub branch.
-        from .github_integration import upload_patched_project
-        upload_result = upload_patched_project()
-
-        branch = upload_result.get("branch", "patched-rescan")
-        headers = _dashboard_github_headers()
-        pulls_url = f"{GITHUB_API_URL}/repos/{GITHUB_OWNER}/{GITHUB_REPO}/pulls"
-
-        # Reuse an existing open PR for this branch instead of creating duplicates.
-        existing_response = requests.get(
-            pulls_url,
-            headers=headers,
-            params={
-                "state": "open",
-                "head": f"{GITHUB_OWNER}:{branch}",
-                "base": GITHUB_BRANCH
-            },
-            timeout=20
+    # Require explicit confirmation before making GitHub changes.
+    if not request.confirm_live:
+        raise HTTPException(
+            status_code=400,
+            detail="Live GitHub remediation requires confirm_live=true."
         )
-        existing_response.raise_for_status()
-        existing = existing_response.json()
 
-        if existing:
-            pr = existing[0]
-        else:
-            pr_response = requests.post(
-                pulls_url,
-                headers=headers,
-                json={
-                    "title": "DevSecBot: Automated security remediation",
-                    "head": branch,
-                    "base": GITHUB_BRANCH,
-                    "body": (
-                        "Automated remediation generated by DevSecBot. "
-                        "Please review the proposed security fixes before merging."
-                    )
-                },
-                timeout=20
-            )
-            pr_response.raise_for_status()
-            pr = pr_response.json()
+    try:
+        result = create_github_remediation(
+            file_path=request.file_path,
+            vulnerable_code=request.vulnerable_code,
+            fixed_code=request.fixed_code,
+            branch_name=request.branch_name,
+            pr_title=request.pr_title,
+            pr_description=request.pr_description,
+            commit_message=request.commit_message
+        )
 
-        return {
-            "status": "success",
-            "message": "Remediation branch uploaded and pull request is ready for review.",
-            "fix_result": fix_result,
-            "upload_result": upload_result,
-            "pull_request": {
-                "number": pr.get("number"),
-                "title": pr.get("title"),
-                "state": pr.get("state"),
-                "html_url": pr.get("html_url"),
-                "head": pr.get("head", {}).get("ref"),
-                "base": pr.get("base", {}).get("ref")
-            }
-        }
+        return result
 
-    except HTTPException:
-        raise
-    except (requests.RequestException, ValueError, OSError, KeyError, TypeError) as exc:
-        raise HTTPException(status_code=502, detail=f"GitHub remediation failed: {exc}") from exc
+    except requests.RequestException as exc:
+        raise HTTPException(
+            status_code=502,
+            detail=f"GitHub API request failed: {exc}"
+        ) from exc
 
-
-
-
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=400,
+            detail=str(exc)
+        ) from exc

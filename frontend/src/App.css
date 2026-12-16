@@ -1,4 +1,4 @@
-﻿
+
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
 
 :root {
@@ -1167,7 +1167,24 @@ table tbody tr:hover {
 }
 
 
+
 /* DEVSECBOT PROFILE POPUP - PROFILE-ONLY STYLES */
+
+.profile-top-trigger {
+  border: 2px solid #d5a18a;
+  padding: 2px;
+  border-radius: 50%;
+  cursor: pointer;
+  overflow: hidden;
+  background: #ead2c5;
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+
+.profile-top-trigger:hover {
+  transform: scale(1.06);
+  box-shadow: 0 0 0 4px rgba(170, 92, 86, .12);
+}
+
 .devsecbot-profile-overlay {
   position: fixed;
   inset: 0;
@@ -1178,6 +1195,7 @@ table tbody tr:hover {
   padding: 76px 22px 22px;
   background: rgba(45, 35, 28, .12);
 }
+
 .devsecbot-profile-dialog {
   width: min(490px, 100%);
   max-height: calc(100vh - 100px);
@@ -1190,28 +1208,39 @@ table tbody tr:hover {
   box-shadow: 0 18px 55px rgba(70, 43, 33, .17);
   animation: profilePopupIn .2s ease-out;
 }
+
 @keyframes profilePopupIn {
-  from { opacity: 0; transform: translateY(-8px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
+
 .profile-dialog-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
   margin-bottom: 24px;
 }
+
 .profile-dialog-heading strong {
   display: block;
   font-size: 23px;
   font-weight: 800;
   color: #651f18;
 }
+
 .profile-dialog-heading > div > span {
   display: block;
   margin-top: 5px;
   color: #927d70;
   font-size: 12px;
 }
+
 .profile-close-button {
   width: 34px;
   height: 34px;
@@ -1222,6 +1251,7 @@ table tbody tr:hover {
   font-size: 23px;
   cursor: pointer;
 }
+
 .profile-name-label {
   display: block;
   margin-bottom: 9px;
@@ -1229,6 +1259,7 @@ table tbody tr:hover {
   font-weight: 700;
   color: #51443b;
 }
+
 .profile-name-input {
   display: block;
   width: 100%;
@@ -1241,27 +1272,32 @@ table tbody tr:hover {
   color: #352e29;
   font-size: 15px;
 }
+
 .profile-name-input:focus {
   border-color: #aa5c56;
   box-shadow: 0 0 0 3px rgba(170, 92, 86, .10);
 }
+
 .profile-avatar-heading {
   margin: 24px 0 15px;
   font-size: 16px;
   font-weight: 750;
   color: #51443b;
 }
+
 .role-avatar-grid {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 14px 8px;
   padding: 3px 0 10px;
 }
+
 .role-avatar-choice {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: flex-start;
   gap: 6px;
   min-width: 0;
   padding: 5px 2px 7px;
@@ -1270,12 +1306,18 @@ table tbody tr:hover {
   background: transparent;
   color: #51443b;
   cursor: pointer;
+  transition: background .18s ease, border-color .18s ease;
 }
-.role-avatar-choice:hover { background: #f8eee9; }
+
+.role-avatar-choice:hover {
+  background: #f8eee9;
+}
+
 .role-avatar-choice.selected {
   border-color: #98508e;
   background: #f7edf5;
 }
+
 .role-avatar-image {
   position: relative;
   display: block;
@@ -1283,12 +1325,14 @@ table tbody tr:hover {
   height: 68px;
   border-radius: 50%;
 }
+
 .role-avatar-image > svg {
   display: block;
   width: 100%;
   height: 100%;
   border-radius: 50%;
 }
+
 .avatar-selected-check {
   position: absolute;
   top: -4px;
@@ -1304,6 +1348,7 @@ table tbody tr:hover {
   font-size: 13px;
   font-weight: 800;
 }
+
 .role-avatar-name {
   max-width: 100%;
   overflow: hidden;
@@ -1314,6 +1359,7 @@ table tbody tr:hover {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
 .profile-dialog-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1322,23 +1368,40 @@ table tbody tr:hover {
   padding-top: 18px;
   border-top: 1px solid #eee1d9;
 }
-.profile-cancel-button, .profile-save-button {
+
+.profile-cancel-button,
+.profile-save-button {
   min-height: 48px;
   border-radius: 12px;
   font-size: 14px;
   font-weight: 750;
   cursor: pointer;
+  transition: transform .18s ease, background .18s ease;
 }
+
 .profile-cancel-button {
   border: 1px solid #dfc9db;
   background: #faf4fa;
   color: #754b72;
 }
+
 .profile-save-button {
   border: 1px solid #8e477f;
   background: #98508e;
   color: #fff;
 }
+
+.profile-cancel-button:hover,
+.profile-save-button:hover {
+  transform: translateY(-2px);
+}
+
+.profile-save-button:hover {
+  background: #7d3d75;
+}
+
+/* Profile avatar display fixes */
+
 .app-shell .topbar .top-avatar.profile-top-trigger {
   width: 46px !important;
   height: 46px !important;
@@ -1349,14 +1412,17 @@ table tbody tr:hover {
   justify-content: center;
   overflow: hidden;
   border-radius: 50%;
+  line-height: 0;
   flex-shrink: 0;
 }
+
 .app-shell .topbar .top-avatar.profile-top-trigger svg {
   display: block;
   width: 100% !important;
   height: 100% !important;
   flex: 0 0 100%;
 }
+
 .app-shell .sidebar-bottom .profile {
   display: flex !important;
   flex-direction: row !important;
@@ -1367,7 +1433,9 @@ table tbody tr:hover {
   min-width: 0;
   overflow: hidden;
 }
+
 .app-shell .sidebar-bottom .profile .avatar {
+  position: relative !important;
   flex: 0 0 46px !important;
   width: 46px !important;
   height: 46px !important;
@@ -1379,17 +1447,20 @@ table tbody tr:hover {
   overflow: hidden;
   border-radius: 50%;
 }
+
 .app-shell .sidebar-bottom .profile .avatar svg {
   display: block;
   width: 46px !important;
   height: 46px !important;
   flex-shrink: 0;
 }
+
 .app-shell .sidebar-bottom .profile > div:last-child {
   flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
 }
+
 .app-shell .sidebar-bottom .profile > div:last-child strong,
 .app-shell .sidebar-bottom .profile > div:last-child small {
   display: block;
@@ -1397,10 +1468,29 @@ table tbody tr:hover {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
 @media (max-width: 600px) {
-  .devsecbot-profile-overlay { justify-content: center; padding: 65px 12px 12px; }
-  .devsecbot-profile-dialog { width: 100%; padding: 20px 16px; border-radius: 20px; }
-  .role-avatar-grid { gap: 10px 4px; }
-  .role-avatar-image { width: 54px; height: 54px; }
-  .role-avatar-name { font-size: 9px; }
+  .devsecbot-profile-overlay {
+    justify-content: center;
+    padding: 65px 12px 12px;
+  }
+
+  .devsecbot-profile-dialog {
+    width: 100%;
+    padding: 20px 16px;
+    border-radius: 20px;
+  }
+
+  .role-avatar-grid {
+    gap: 10px 4px;
+  }
+
+  .role-avatar-image {
+    width: 54px;
+    height: 54px;
+  }
+
+  .role-avatar-name {
+    font-size: 9px;
+  }
 }

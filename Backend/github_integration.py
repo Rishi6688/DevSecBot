@@ -270,3 +270,108 @@ def upload_patched_project(
         "file": "patched_project.zip",
         "commit_sha": upload_response.json()["commit"]["sha"]
     }
+
+
+def create_github_remediation(
+    file_path,
+    vulnerable_code,
+    fixed_code,
+    branch_name,
+    pr_title,
+    pr_description,
+    commit_message,
+):
+    """Create a GitHub branch, commit a security fix, and open a PR."""
+
+    if not GITHUB_TOKEN:
+        raise ValueError("GITHUB_TOKEN is missing.")
+
+    # Get the latest commit from master
+    branch_response = requests.get(
+        f"{BASE_URL}/git/ref/heads/master",
+        headers=HEADERS,
+        timeout=30,
+    )
+    branch_response.raise_for_status()
+
+    base_sha = branch_response.json()["object"]["sha"]
+
+    # Create a new branch
+    create_branch = requests.post(
+        f"{BASE_URL}/git/refs",
+        headers=HEADERS,
+        json={
+            "ref": f"refs/heads/{branch_name}",
+            "sha": base_sha,
+        },
+        timeout=30,
+    )
+    create_branch.raise_for_status()
+
+    # Get the original file from the repository
+    file_response = requests.get(
+        f"{BASE_URL}/contents/{file_path}",
+        headers=HEADERS,
+        params={"ref": "master"},
+        timeout=30,
+    )
+    file_response.raise_for_status()
+
+    file_data = file_response.json()
+    import base64
+
+    original_content = base64.b64decode(
+        file_data["content"]
+    ).decode("utf-8")
+
+    # Replace only the vulnerable code
+    if vulnerable_code not in original_content:
+        raise ValueError(
+            "Vulnerable code was not found in the GitHub file."
+        )
+
+    updated_content = original_content.replace(
+        vulnerable_code,
+        fixed_code,
+        1,
+    )
+
+    # Commit the updated file to the new branch
+    commit_response = requests.put(
+        f"{BASE_URL}/contents/{file_path}",
+        headers=HEADERS,
+        json={
+            "message": commit_message,
+            "content": base64.b64encode(
+                updated_content.encode("utf-8")
+            ).decode("ascii"),
+            "sha": file_data["sha"],
+            "branch": branch_name,
+        },
+        timeout=30,
+    )
+    commit_response.raise_for_status()
+
+    # Create pull request
+    pr_response = requests.post(
+        f"{BASE_URL}/pulls",
+        headers=HEADERS,
+        json={
+            "title": pr_title,
+            "body": pr_description,
+            "head": branch_name,
+            "base": "master",
+        },
+        timeout=30,
+    )
+    pr_response.raise_for_status()
+
+    pr = pr_response.json()
+
+    return {
+        "status": "success",
+        "message": "GitHub pull request created successfully.",
+        "branch": branch_name,
+        "pull_request_number": pr["number"],
+        "pull_request_url": pr["html_url"],
+    }

@@ -1,4 +1,6 @@
+
 /* eslint-disable react-refresh/only-export-components */
+
 export const avatarOptions = [
   { id: "developer", name: "Developer", color: "#DCCAD6", skin: "#D99A78", hair: "#302522", shirt: "#9B6048", hairStyle: 0 },
   { id: "tester", name: "Tester", color: "#D9C6AA", skin: "#F0C4A4", hair: "#E5DED0", shirt: "#438C83", hairStyle: 1, glasses: true },
@@ -25,10 +27,11 @@ export const avatarOptions = [
   { id: "coder", name: "Coder", color: "#A9C7DC", skin: "#E9B28F", hair: "#302522", shirt: "#D34C42", hairStyle: 11, glasses: true },
   { id: "innovator", name: "Innovator", color: "#E3C84A", skin: "#F0C4A5", hair: "#E15C38", shirt: "#66758C", hairStyle: 8 },
   { id: "pioneer", name: "Pioneer", color: "#B45A91", skin: "#E6AD85", hair: "#65412F", shirt: "#343A51", hairStyle: 5 }
-];;
+];
 
 export default function RoleAvatar({ role = "developer", size = 48 }) {
-  const selected = avatarOptions.find((item) => item.id === role) || avatarOptions[0];
+  const selected =
+    avatarOptions.find((item) => item.id === role) || avatarOptions[0];
 
   const hair = [
     "M25 45 Q20 13 50 13 Q81 12 76 47 Q68 29 53 29 Q38 28 25 45Z",
@@ -55,28 +58,70 @@ export default function RoleAvatar({ role = "developer", size = 48 }) {
       style={{ display: "block", flexShrink: 0 }}
     >
       <circle cx="50" cy="50" r="49" fill={selected.color} />
-      <path d="M12 100 Q15 76 35 73 L65 73 Q85 76 88 100Z" fill={selected.shirt} />
-      <path d="M40 68 L60 68 L63 82 Q50 89 37 82Z" fill={selected.skin} />
+      <path
+        d="M12 100 Q15 76 35 73 L65 73 Q85 76 88 100Z"
+        fill={selected.shirt}
+      />
+      <path
+        d="M40 68 L60 68 L63 82 Q50 89 37 82Z"
+        fill={selected.skin}
+      />
       <ellipse cx="50" cy="47" rx="25" ry="29" fill={selected.skin} />
 
       {/* Ears */}
       <ellipse cx="25" cy="49" rx="5" ry="8" fill={selected.skin} />
       <ellipse cx="75" cy="49" rx="5" ry="8" fill={selected.skin} />
 
-      {/* Hair stays above and around the face, never covering the features. */}
+      {/* Hair */}
       <path d={hair[selected.hairStyle]} fill={selected.hair} />
-      <path d="M26 42 Q23 55 29 65" fill="none" stroke={selected.hair} strokeWidth="5" strokeLinecap="round" />
-      <path d="M74 42 Q77 55 71 65" fill="none" stroke={selected.hair} strokeWidth="5" strokeLinecap="round" />
+      <path
+        d="M26 42 Q23 55 29 65"
+        fill="none"
+        stroke={selected.hair}
+        strokeWidth="5"
+        strokeLinecap="round"
+      />
+      <path
+        d="M74 42 Q77 55 71 65"
+        fill="none"
+        stroke={selected.hair}
+        strokeWidth="5"
+        strokeLinecap="round"
+      />
 
-      {/* Eyebrows, eyes, nose and smile are visible on every character. */}
-      <path d="M35 42 Q41 39 45 42" fill="none" stroke="#49332F" strokeWidth="2.4" strokeLinecap="round" />
-      <path d="M55 42 Q61 39 65 42" fill="none" stroke="#49332F" strokeWidth="2.4" strokeLinecap="round" />
+      {/* Facial features */}
+      <path
+        d="M35 42 Q41 39 45 42"
+        fill="none"
+        stroke="#49332F"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+      />
+      <path
+        d="M55 42 Q61 39 65 42"
+        fill="none"
+        stroke="#49332F"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+      />
       <ellipse cx="40" cy="49" rx="2.7" ry="3.4" fill="#302522" />
       <ellipse cx="60" cy="49" rx="2.7" ry="3.4" fill="#302522" />
       <circle cx="41" cy="48" r="0.9" fill="#FFFFFF" />
       <circle cx="61" cy="48" r="0.9" fill="#FFFFFF" />
-      <path d="M50 49 Q47 55 50 57" fill="none" stroke="#A96F55" strokeWidth="1.8" strokeLinecap="round" />
-      <path d="M43 62 Q50 68 57 62" fill="none" stroke="#7D3F3A" strokeWidth="2.4" strokeLinecap="round" />
+      <path
+        d="M50 49 Q47 55 50 57"
+        fill="none"
+        stroke="#A96F55"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      />
+      <path
+        d="M43 62 Q50 68 57 62"
+        fill="none"
+        stroke="#7D3F3A"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+      />
 
       {selected.glasses && (
         <g fill="none" stroke="#49332F" strokeWidth="2.2">

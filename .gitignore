@@ -4,3 +4,8 @@ Backend/.venv/
 __pycache__/
 *.pyc
 .env
+
+frontend/node_modules/
+
+frontend/dist/
+Backend/github_artifacts/
