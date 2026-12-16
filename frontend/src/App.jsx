@@ -1,4 +1,4 @@
-﻿
+
 
 
 import { useEffect, useMemo, useState } from "react";
@@ -116,6 +116,20 @@ function App() {
   const [profileName, setProfileName] = useState(() => localStorage.getItem("devsecbot-profile-name") || "");
   const [profileAvatar, setProfileAvatar] = useState(() => localStorage.getItem("devsecbot-profile-avatar") || "developer");
   const [profileOpen, setProfileOpen] = useState(false);
+  const [draftProfileName, setDraftProfileName] = useState(profileName);
+  const [draftProfileAvatar, setDraftProfileAvatar] = useState(profileAvatar);
+
+  const openProfileEditor = () => {
+    setDraftProfileName(profileName);
+    setDraftProfileAvatar(profileAvatar);
+    setProfileOpen(true);
+  };
+
+  const saveProfile = () => {
+    setProfileName(draftProfileName.trim() || "User");
+    setProfileAvatar(draftProfileAvatar);
+    setProfileOpen(false);
+  };
 
 useEffect(() => {
     localStorage.setItem("devsecbot-profile-name", profileName);
@@ -257,30 +271,92 @@ return (
           <div className="top-actions">
             <button className="icon-button" aria-label="Search"><Icon name="search"/></button>
             <button className="icon-button" aria-label="Notifications"><Icon name="bell"/></button>
-            <button type="button" className="top-avatar profile-top-trigger" aria-label="Edit profile" title="Edit profile" onClick={() => setProfileOpen(true)}>
-  <RoleAvatar role={profileAvatar} size={40} />
-</button>
-{profileOpen && createPortal((
-  <div className="devsecbot-profile-overlay" onClick={() => setProfileOpen(false)}>
-    <section className="devsecbot-profile-dialog" role="dialog" aria-modal="true" aria-label="Edit profile" onClick={(event) => event.stopPropagation()}>
-      <div className="profile-dialog-heading">
-        <strong>Edit profile</strong>
-        <button type="button" onClick={() => setProfileOpen(false)} aria-label="Close profile editor">Ã—</button>
-      </div>
-      <label htmlFor="profile-name">Your display name</label>
-      <input id="profile-name" value={profileName} onChange={(event) => setProfileName(event.target.value)} placeholder="Enter your name" maxLength={30} />
-      <p className="profile-avatar-heading">Choose your character</p>
-      <div className="role-avatar-grid">
-        {avatarOptions.map((avatar) => (
-          <button key={avatar.id} type="button" onClick={() => setProfileAvatar(avatar.id)} className={`role-avatar-choice ${profileAvatar === avatar.id ? "selected" : ""}`} aria-pressed={profileAvatar === avatar.id}>
-            <RoleAvatar role={avatar.id} size={66} /><span>{avatar.name}</span>
-          </button>
-        ))}
-      </div>
-      <button type="button" className="profile-save-button" onClick={() => setProfileOpen(false)}>Save profile</button>
-    </section>
-  </div>
-), document.body)}
+            <button
+              type="button"
+              className="top-avatar profile-top-trigger"
+              aria-label="Edit profile"
+              title="Edit profile"
+              onClick={openProfileEditor}
+            >
+              <RoleAvatar role={profileAvatar} size={40} />
+            </button>
+            {profileOpen && createPortal(
+              <div className="devsecbot-profile-overlay" onClick={() => setProfileOpen(false)}>
+                <section
+                  className="devsecbot-profile-dialog"
+                  role="dialog"
+                  aria-modal="true"
+                  aria-label="Edit profile"
+                  onClick={(event) => event.stopPropagation()}
+                >
+                  <div className="profile-dialog-heading">
+                    <div>
+                      <strong>Edit Profile</strong>
+                      <span>Make this workspace yours</span>
+                    </div>
+                    <button
+                      type="button"
+                      className="profile-close-button"
+                      onClick={() => setProfileOpen(false)}
+                      aria-label="Close profile editor"
+                    >
+                      ×
+                    </button>
+                  </div>
+
+                  <label className="profile-name-label" htmlFor="profile-name">
+                    Display name
+                  </label>
+                  <input
+                    id="profile-name"
+                    className="profile-name-input"
+                    value={draftProfileName}
+                    onChange={(event) => setDraftProfileName(event.target.value)}
+                    placeholder="Enter your name"
+                    maxLength={30}
+                  />
+
+                  <p className="profile-avatar-heading">Choose your character</p>
+                  <div className="role-avatar-grid">
+                    {avatarOptions.map((avatar) => (
+                      <button
+                        key={avatar.id}
+                        type="button"
+                        onClick={() => setDraftProfileAvatar(avatar.id)}
+                        className={`role-avatar-choice ${draftProfileAvatar === avatar.id ? "selected" : ""}`}
+                        aria-pressed={draftProfileAvatar === avatar.id}
+                      >
+                        <span className="role-avatar-image">
+                          <RoleAvatar role={avatar.id} size={64} />
+                          {draftProfileAvatar === avatar.id && (
+                            <span className="avatar-selected-check">✓</span>
+                          )}
+                        </span>
+                        <span className="role-avatar-name">{avatar.name}</span>
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="profile-dialog-actions">
+                    <button
+                      type="button"
+                      className="profile-cancel-button"
+                      onClick={() => setProfileOpen(false)}
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      className="profile-save-button"
+                      onClick={saveProfile}
+                    >
+                      Save Profile
+                    </button>
+                  </div>
+                </section>
+              </div>,
+              document.body
+            )}
           </div>
         </header>
 
