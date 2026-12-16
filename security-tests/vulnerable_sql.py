@@ -5,8 +5,9 @@ def get_user(username):
     cursor = conn.cursor()
 
     # Intentionally vulnerable code for security testing
-    query = f"SELECT * FROM users WHERE username = '{username}'"
-
-    cursor.execute(query)
+    cursor.execute(
+        'SELECT * FROM users WHERE username = ?',
+        (username,)
+    )
     return cursor.fetchall()
     
