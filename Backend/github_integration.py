@@ -8,7 +8,7 @@ import io
 from pathlib import Path
 from dotenv import load_dotenv
 
-load_dotenv()
+load_dotenv(dotenv_path=Path(__file__).resolve().parent / ".env")
 
 GITHUB_TOKEN = os.getenv("GITHUB_TOKEN")
 
