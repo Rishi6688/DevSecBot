@@ -1165,3 +1165,242 @@ table tbody tr:hover {
     border-radius: 5px 17px 5px 17px;
   }
 }
+
+
+/* DEVSECBOT PROFILE POPUP - PROFILE-ONLY STYLES */
+.devsecbot-profile-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-start;
+  padding: 76px 22px 22px;
+  background: rgba(45, 35, 28, .12);
+}
+.devsecbot-profile-dialog {
+  width: min(490px, 100%);
+  max-height: calc(100vh - 100px);
+  overflow-y: auto;
+  padding: 25px 28px 24px;
+  border: 1px solid #ead9d0;
+  border-radius: 25px;
+  background: #fffdfb;
+  color: #352e29;
+  box-shadow: 0 18px 55px rgba(70, 43, 33, .17);
+  animation: profilePopupIn .2s ease-out;
+}
+@keyframes profilePopupIn {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.profile-dialog-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+.profile-dialog-heading strong {
+  display: block;
+  font-size: 23px;
+  font-weight: 800;
+  color: #651f18;
+}
+.profile-dialog-heading > div > span {
+  display: block;
+  margin-top: 5px;
+  color: #927d70;
+  font-size: 12px;
+}
+.profile-close-button {
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 50%;
+  background: #f5eae3;
+  color: #651f18;
+  font-size: 23px;
+  cursor: pointer;
+}
+.profile-name-label {
+  display: block;
+  margin-bottom: 9px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #51443b;
+}
+.profile-name-input {
+  display: block;
+  width: 100%;
+  height: 48px;
+  padding: 0 15px;
+  border: 1.5px solid #e4cfc4;
+  border-radius: 12px;
+  outline: none;
+  background: #fff;
+  color: #352e29;
+  font-size: 15px;
+}
+.profile-name-input:focus {
+  border-color: #aa5c56;
+  box-shadow: 0 0 0 3px rgba(170, 92, 86, .10);
+}
+.profile-avatar-heading {
+  margin: 24px 0 15px;
+  font-size: 16px;
+  font-weight: 750;
+  color: #51443b;
+}
+.role-avatar-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px 8px;
+  padding: 3px 0 10px;
+}
+.role-avatar-choice {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 5px 2px 7px;
+  border: 2px solid transparent;
+  border-radius: 15px;
+  background: transparent;
+  color: #51443b;
+  cursor: pointer;
+}
+.role-avatar-choice:hover { background: #f8eee9; }
+.role-avatar-choice.selected {
+  border-color: #98508e;
+  background: #f7edf5;
+}
+.role-avatar-image {
+  position: relative;
+  display: block;
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+}
+.role-avatar-image > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+.avatar-selected-check {
+  position: absolute;
+  top: -4px;
+  right: -5px;
+  width: 23px;
+  height: 23px;
+  display: grid;
+  place-items: center;
+  border: 2px solid #fffdfb;
+  border-radius: 50%;
+  background: #98508e;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+}
+.role-avatar-name {
+  max-width: 100%;
+  overflow: hidden;
+  color: #55483f;
+  font-size: 10px;
+  font-weight: 650;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.profile-dialog-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 13px;
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid #eee1d9;
+}
+.profile-cancel-button, .profile-save-button {
+  min-height: 48px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 750;
+  cursor: pointer;
+}
+.profile-cancel-button {
+  border: 1px solid #dfc9db;
+  background: #faf4fa;
+  color: #754b72;
+}
+.profile-save-button {
+  border: 1px solid #8e477f;
+  background: #98508e;
+  color: #fff;
+}
+.app-shell .topbar .top-avatar.profile-top-trigger {
+  width: 46px !important;
+  height: 46px !important;
+  min-width: 46px;
+  padding: 0 !important;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.app-shell .topbar .top-avatar.profile-top-trigger svg {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  flex: 0 0 100%;
+}
+.app-shell .sidebar-bottom .profile {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: flex-start;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+}
+.app-shell .sidebar-bottom .profile .avatar {
+  flex: 0 0 46px !important;
+  width: 46px !important;
+  height: 46px !important;
+  min-width: 46px;
+  margin: 0 !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 50%;
+}
+.app-shell .sidebar-bottom .profile .avatar svg {
+  display: block;
+  width: 46px !important;
+  height: 46px !important;
+  flex-shrink: 0;
+}
+.app-shell .sidebar-bottom .profile > div:last-child {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+}
+.app-shell .sidebar-bottom .profile > div:last-child strong,
+.app-shell .sidebar-bottom .profile > div:last-child small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 600px) {
+  .devsecbot-profile-overlay { justify-content: center; padding: 65px 12px 12px; }
+  .devsecbot-profile-dialog { width: 100%; padding: 20px 16px; border-radius: 20px; }
+  .role-avatar-grid { gap: 10px 4px; }
+  .role-avatar-image { width: 54px; height: 54px; }
+  .role-avatar-name { font-size: 9px; }
+}
