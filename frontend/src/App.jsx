@@ -560,6 +560,15 @@ function Remediation({ selected }) {
   const [actionMessage, setActionMessage] = useState("");
   const [actionError, setActionError] = useState("");
 
+  // Reset previous remediation data when another vulnerability is selected.
+  useEffect(() => {
+    setAnalysis(null);
+    setAnalysisError("");
+    setActionLoading("");
+    setActionMessage("");
+    setActionError("");
+  }, [selected?.id]);
+
   const handleAnalyze = async () => {
     setAnalyzing(true);
     setAnalysisError("");
@@ -973,6 +982,7 @@ function History({ scanHistory = [] }) {
   );
 }
 export default App;
+
 
 
 
