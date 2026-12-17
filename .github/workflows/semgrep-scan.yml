@@ -1,9 +1,9 @@
-﻿
+
 name: DevSecBot Security Scan
 
 on:
   push:
-    branches: ["master", "patched-rescan"]
+    branches: ["master", "patched-rescan", "feature/member3-vulnerabilities-api"]
   pull_request:
     branches: ["master"]
 
@@ -35,6 +35,9 @@ jobs:
             --json \
             --output semgrep-findings.json \
             Backend/ security-tests/
+
+      - name: Validate custom vulnerability rules
+        run: python security-tests/validate_semgrep_findings.py
 
       - name: Upload Original Scan Findings
         if: always()
@@ -98,3 +101,4 @@ jobs:
           name: patched-semgrep-findings
           path: patched-findings.json
           if-no-files-found: warn
+

@@ -2,7 +2,7 @@
 import shutil
 from pathlib import Path
 
-from validator import validate_patched_file
+from .validator import validate_patched_file
 
 
 def apply_patch(
